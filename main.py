@@ -247,10 +247,12 @@ class KRISHSOCDashboard:
         self.process_text.insert(tk.END, "-" * 80 + "\n")
 
         for proc in processes:
+            cpu = proc.get('cpu_percent') or 0
+            mem = proc.get('memory_percent') or 0
+            user = proc.get('username') or 'N/A'
             self.process_text.insert(tk.END,
                 f"{proc.get('pid', 'N/A'):<8} {proc.get('name', 'N/A'):<30} "
-                f"{proc.get('username', 'N/A'):<20} {proc.get('cpu_percent', 0):<8.1f} "
-                f"{proc.get('memory_percent', 0):<8.1f}\n")
+                f"{user:<20} {cpu:<8.1f} {mem:<8.1f}\n")
 
     def _update_network(self):
         """Update network display."""
@@ -307,7 +309,26 @@ class KRISHSOCDashboard:
             self.log(f"[FILE] {event['action']} - {event['path']}")
 
 
+def is_admin():
+    """Check if running as Administrator on Windows."""
+    try:
+        import ctypes
+        return ctypes.windll.shell32.IsUserAnAdmin()
+    except:
+        return False
+
+
 def main():
+    # Check for administrator privileges
+    if not is_admin():
+        result = messagebox.showwarning(
+            "Administrator Privileges Required",
+            "KRISH-SOC needs Administrator privileges to access Windows Event Logs.\n\n"
+            "Please right-click Command Prompt and select 'Run as Administrator',\n"
+            "then run: python main.py\n\n"
+            "The app will start but log monitoring may not work without admin rights."
+        )
+    
     root = tk.Tk()
     app = KRISHSOCDashboard(root)
     root.mainloop()
