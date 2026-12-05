@@ -1,0 +1,30 @@
+{
+  "brute_force": {
+    "pattern": "4625",
+    "threshold": 5,
+    "timeframe": 60,
+    "severity": "High",
+    "description": "Multiple failed login attempts detected"
+  },
+  "privilege_escalation": {
+    "pattern": "4672",
+    "threshold": 1,
+    "timeframe": 60,
+    "severity": "Critical",
+    "description": "Special privileges assigned to account"
+  },
+  "log_cleared": {
+    "pattern": "1102",
+    "threshold": 1,
+    "timeframe": 60,
+    "severity": "High",
+    "description": "Security audit log was cleared"
+  },
+  "suspicious_process": {
+    "pattern": "4688",
+    "threshold": 1,
+    "timeframe": 60,
+    "severity": "Medium",
+    "description": "New process created"
+  }
+}
