@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, scrolledtext
 import sys
 import os
+from typing import Dict, Optional, List
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -29,17 +30,27 @@ class KRISHSOCDashboard:
         self.root.resizable(True, True)
 
         # Initialize components
-        self.detector = ThreatDetector()
-        self.alert_system = AlertSystem()
+        try:
+            self.detector = ThreatDetector()
+            self.alert_system = AlertSystem()
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to initialize components: {e}")
+            root.destroy()
+            return
 
         # Initialize monitors
-        self.log_monitor = LogMonitor(callback=self._on_log_event)
-        self.process_monitor = ProcessMonitor(callback=self._on_process_event)
-        self.network_monitor = NetworkMonitor(callback=self._on_network_event)
-        self.file_monitor = FileMonitor(
-            callback=self._on_file_event,
-            paths=["C:\\Windows\\System32", os.path.expanduser("~\\Documents")]
-        )
+        try:
+            self.log_monitor = LogMonitor(callback=self._on_log_event)
+            self.process_monitor = ProcessMonitor(callback=self._on_process_event)
+            self.network_monitor = NetworkMonitor(callback=self._on_network_event)
+            self.file_monitor = FileMonitor(
+                callback=self._on_file_event,
+                paths=["C:\\Windows\\System32", os.path.expanduser("~\\Documents")]
+            )
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to initialize monitors: {e}")
+            root.destroy()
+            return
 
         # Colors
         self.colors = {
@@ -176,22 +187,59 @@ class KRISHSOCDashboard:
 
     def _start_monitoring(self):
         """Start all monitors."""
-        self.log_monitor.start()
-        self.process_monitor.start()
-        self.network_monitor.start()
-        self.file_monitor.start()
-        self.log("All monitors started")
+        try:
+            self.log_monitor.start()
+            self.log("Log monitor started")
+        except Exception as e:
+            self.log(f"Log monitor failed: {e}")
+
+        try:
+            self.process_monitor.start()
+            self.log("Process monitor started")
+        except Exception as e:
+            self.log(f"Process monitor failed: {e}")
+
+        try:
+            self.network_monitor.start()
+            self.log("Network monitor started")
+        except Exception as e:
+            self.log(f"Network monitor failed: {e}")
+
+        try:
+            self.file_monitor.start()
+            self.log("File monitor started")
+        except Exception as e:
+            self.log(f"File monitor failed: {e}")
 
         # Start UI update loop
         self._update_ui()
 
     def _update_ui(self):
-        """Periodic UI update."""
-        self._update_stats()
-        self._update_threats()
-        self._update_alerts()
-        self._update_processes()
-        self._update_network()
+        """Periodic UI update with error handling."""
+        try:
+            self._update_stats()
+        except Exception as e:
+            self.log(f"Stats update error: {e}")
+
+        try:
+            self._update_threats()
+        except Exception as e:
+            self.log(f"Threats update error: {e}")
+
+        try:
+            self._update_alerts()
+        except Exception as e:
+            self.log(f"Alerts update error: {e}")
+
+        try:
+            self._update_processes()
+        except Exception as e:
+            self.log(f"Processes update error: {e}")
+
+        try:
+            self._update_network()
+        except Exception as e:
+            self.log(f"Network update error: {e}")
 
         self.root.after(3000, self._update_ui)
 
@@ -241,34 +289,51 @@ class KRISHSOCDashboard:
 
     def _update_processes(self):
         """Update process display."""
-        processes = self.process_monitor.get_all_processes()[:20]
+        try:
+            processes = self.process_monitor.get_all_processes()[:20]
+        except Exception:
+            processes = []
+
         self.process_text.delete(1.0, tk.END)
         self.process_text.insert(tk.END, f"{'PID':<8} {'Name':<30} {'User':<20} {'CPU%':<8} {'Mem%':<8}\n")
         self.process_text.insert(tk.END, "-" * 80 + "\n")
 
         for proc in processes:
-            cpu = proc.get('cpu_percent') or 0
-            mem = proc.get('memory_percent') or 0
-            user = proc.get('username') or 'N/A'
-            self.process_text.insert(tk.END,
-                f"{proc.get('pid', 'N/A'):<8} {proc.get('name', 'N/A'):<30} "
-                f"{user:<20} {cpu:<8.1f} {mem:<8.1f}\n")
+            try:
+                cpu = proc.get('cpu_percent') or 0
+                mem = proc.get('memory_percent') or 0
+                user = proc.get('username') or 'N/A'
+                self.process_text.insert(tk.END,
+                    f"{proc.get('pid', 'N/A'):<8} {proc.get('name', 'N/A'):<30} "
+                    f"{user:<20} {cpu:<8.1f} {mem:<8.1f}\n")
+            except Exception:
+                continue
 
     def _update_network(self):
         """Update network display."""
-        connections = self.network_monitor.get_all_connections()[:20]
+        try:
+            connections = self.network_monitor.get_all_connections()[:20]
+        except Exception:
+            connections = []
+
         self.network_text.delete(1.0, tk.END)
         self.network_text.insert(tk.END, f"{'Local':<30} {'Remote':<30} {'Status':<15} {'PID':<8}\n")
         self.network_text.insert(tk.END, "-" * 90 + "\n")
 
         for conn in connections:
-            self.network_text.insert(tk.END,
-                f"{conn.get('local', 'N/A'):<30} {conn.get('remote', 'N/A'):<30} "
-                f"{conn.get('status', 'N/A'):<15} {conn.get('pid', 'N/A'):<8}\n")
+            try:
+                self.network_text.insert(tk.END,
+                    f"{conn.get('local', 'N/A'):<30} {conn.get('remote', 'N/A'):<30} "
+                    f"{conn.get('status', 'N/A'):<15} {conn.get('pid', 'N/A'):<8}\n")
+            except Exception:
+                continue
 
     def _refresh_alerts(self):
-        self._update_alerts()
-        self.log("Alerts refreshed")
+        try:
+            self._update_alerts()
+            self.log("Alerts refreshed")
+        except Exception as e:
+            self.log(f"Refresh error: {e}")
 
     def _clear_alerts(self):
         if messagebox.askyesno("Confirm", "Clear all alerts?"):
@@ -283,30 +348,42 @@ class KRISHSOCDashboard:
 
     # Event callbacks
     def _on_log_event(self, event: Dict):
-        threat = self.detector.analyze_event(event)
-        if threat:
-            self.alert_system.create_alert(threat)
-            self.log(f"🚨 THREAT: {threat['description']} ({threat['severity']})")
-        else:
-            self.log(f"[LOG] {event['source']} - ID:{event['event_id']}")
+        try:
+            threat = self.detector.analyze_event(event)
+            if threat:
+                self.alert_system.create_alert(threat)
+                self.log(f"🚨 THREAT: {threat['description']} ({threat['severity']})")
+            else:
+                self.log(f"[LOG] {event['source']} - ID:{event['event_id']}")
+        except Exception as e:
+            self.log(f"Log event error: {e}")
 
     def _on_process_event(self, proc: Dict):
-        if proc.get("suspicious"):
-            self.log(f"⚠ SUSPICIOUS PROCESS: {proc['name']} (PID:{proc['pid']}) - {proc.get('reason', '')}")
-        else:
-            self.log(f"[PROCESS] {proc['name']} (PID:{proc['pid']})")
+        try:
+            if proc.get("suspicious"):
+                self.log(f"⚠ SUSPICIOUS PROCESS: {proc['name']} (PID:{proc['pid']}) - {proc.get('reason', '')}")
+            else:
+                self.log(f"[PROCESS] {proc['name']} (PID:{proc['pid']})")
+        except Exception as e:
+            self.log(f"Process event error: {e}")
 
     def _on_network_event(self, conn: Dict):
-        if conn.get("suspicious"):
-            self.log(f"🌐 SUSPICIOUS CONNECTION: {conn['local_address']} -> {conn['remote_address']}")
-        else:
-            self.log(f"[NETWORK] {conn['local_address']} -> {conn['remote_address']}")
+        try:
+            if conn.get("suspicious"):
+                self.log(f"🌐 SUSPICIOUS CONNECTION: {conn['local_address']} -> {conn['remote_address']}")
+            else:
+                self.log(f"[NETWORK] {conn['local_address']} -> {conn['remote_address']}")
+        except Exception as e:
+            self.log(f"Network event error: {e}")
 
     def _on_file_event(self, event: Dict):
-        if event.get("suspicious"):
-            self.log(f"📁 SUSPICIOUS FILE: {event['action']} - {event['path']}")
-        else:
-            self.log(f"[FILE] {event['action']} - {event['path']}")
+        try:
+            if event.get("suspicious"):
+                self.log(f"📁 SUSPICIOUS FILE: {event['action']} - {event['path']}")
+            else:
+                self.log(f"[FILE] {event['action']} - {event['path']}")
+        except Exception as e:
+            self.log(f"File event error: {e}")
 
 
 def is_admin():
@@ -321,7 +398,7 @@ def is_admin():
 def main():
     # Check for administrator privileges
     if not is_admin():
-        result = messagebox.showwarning(
+        messagebox.showwarning(
             "Administrator Privileges Required",
             "KRISH-SOC needs Administrator privileges to access Windows Event Logs.\n\n"
             "Please right-click Command Prompt and select 'Run as Administrator',\n"
